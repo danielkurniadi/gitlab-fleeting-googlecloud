@@ -62,6 +62,8 @@ func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state
 		return err
 	}
 
+	// instance lifecycle: https://cloud.google.com/compute/docs/instances/instance-life-cycle
+	// statuses: https://cloud.google.com/compute/docs/reference/rest/v1/instances#Instance.FIELDS.status
 	for _, instance := range list.ManagedInstances {
 		var state provider.State
 		switch instance.InstanceStatus {
@@ -72,7 +74,8 @@ func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state
 		case "RUNNING":
 			state = provider.StateRunning
 		default:
-			state = provider.StateCreating
+			g.log.Warn("unknown instance status", "instance", instance.Id, "status", instance.InstanceStatus)
+			continue
 		}
 
 		update(instance.Instance, state)
