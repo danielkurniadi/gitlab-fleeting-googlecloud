@@ -74,8 +74,15 @@ func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state
 		case "RUNNING":
 			state = provider.StateRunning
 		default:
-			g.log.Warn("unknown instance status", "instance", instance.Id, "status", instance.InstanceStatus)
-			continue
+			switch instance.CurrentAction {
+			case "CREATING":
+				state = provider.StateCreating
+			case "DELETING":
+				state = provider.StateDeleting
+			default:
+				g.log.Warn("unknown instance status", "instance", instance.Instance, "status", instance.InstanceStatus, "action", instance.CurrentAction)
+				continue
+			}
 		}
 
 		update(instance.Instance, state)
