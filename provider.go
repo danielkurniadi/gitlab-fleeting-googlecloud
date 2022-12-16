@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
-	"io/ioutil"
 	"path"
 	"time"
 
@@ -23,11 +22,13 @@ type InstanceGroup struct {
 	Project         string `json:"project"`
 	Zone            string `json:"zone"`
 	Name            string `json:"name"`
+	Endpoint        string `json:"endpoint"`
 
-	log     hclog.Logger
-	service *compute.Service
-
+	log      hclog.Logger
+	service  *compute.Service
 	settings provider.Settings
+
+	testingNoAuthentication bool
 }
 
 func (g *InstanceGroup) Init(ctx context.Context, log hclog.Logger, settings provider.Settings) (provider.ProviderInfo, error) {
@@ -36,16 +37,19 @@ func (g *InstanceGroup) Init(ctx context.Context, log hclog.Logger, settings pro
 
 	var options []option.ClientOption
 	if g.CredentialsFile != "" {
-		contents, err := ioutil.ReadFile(g.CredentialsFile)
-		if err != nil {
-			return provider.ProviderInfo{}, err
-		}
-
-		options = append(options, option.WithCredentialsJSON([]byte(contents)))
+		options = append(options, option.WithCredentialsFile(g.CredentialsFile))
+	}
+	if g.Endpoint != "" {
+		options = append(options, option.WithEndpoint(g.Endpoint))
+	}
+	if g.testingNoAuthentication {
+		options = append(options, option.WithoutAuthentication())
 	}
 
 	var err error
-	g.service, err = compute.NewService(ctx, options...)
+	// background context is used when creating service as the client returned
+	// outlives Init().
+	g.service, err = compute.NewService(context.Background(), options...)
 	if err != nil {
 		return provider.ProviderInfo{}, fmt.Errorf("creating service for project %q, zone %q: %w", g.Project, g.Zone, err)
 	}
@@ -53,7 +57,7 @@ func (g *InstanceGroup) Init(ctx context.Context, log hclog.Logger, settings pro
 	return provider.ProviderInfo{
 		ID:      path.Join("gce", g.Project, g.Zone, g.Name),
 		MaxSize: 1000,
-	}, nil
+	}, ctx.Err()
 }
 
 func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state provider.State)) error {
