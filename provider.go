@@ -238,3 +238,7 @@ func addMetadataKeyValueList(metadata *compute.Metadata, key string, value strin
 
 	metadata.Items = append(metadata.Items, &compute.MetadataItems{Key: key, Value: &value})
 }
+
+func (g *InstanceGroup) Shutdown(ctx context.Context) error {
+	return nil
+}

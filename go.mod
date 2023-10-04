@@ -4,8 +4,8 @@ go 1.19
 
 require (
 	github.com/hashicorp/go-hclog v1.5.0
-	gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20230413190655-93b8f4440cd4
-	golang.org/x/crypto v0.8.0
+	gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20231004135402-f4a038980974
+	golang.org/x/crypto v0.13.0
 	google.golang.org/api v0.120.0
 )
 
@@ -26,10 +26,10 @@ require (
 	github.com/mitchellh/go-testing-interface v0.0.0-20171004221916-a61a99592b77 // indirect
 	github.com/oklog/run v1.0.0 // indirect
 	go.opencensus.io v0.24.0 // indirect
-	golang.org/x/net v0.9.0 // indirect
+	golang.org/x/net v0.10.0 // indirect
 	golang.org/x/oauth2 v0.7.0 // indirect
-	golang.org/x/sys v0.7.0 // indirect
-	golang.org/x/text v0.9.0 // indirect
+	golang.org/x/sys v0.12.0 // indirect
+	golang.org/x/text v0.13.0 // indirect
 	google.golang.org/appengine v1.6.7 // indirect
 	google.golang.org/genproto v0.0.0-20230410155749-daa745c078e1 // indirect
 	google.golang.org/grpc v1.54.0 // indirect
