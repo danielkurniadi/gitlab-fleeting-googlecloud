@@ -145,6 +145,13 @@ func (g *InstanceGroup) wait(ctx context.Context, op *compute.Operation) error {
 		} else {
 			g.log.Info("waiting for operation", "op", op.Name, "status", wait.Status, "error", wait.Error, "waited", time.Since(now))
 			if wait.Status == "DONE" {
+				if wait.Error != nil {
+					encoded, err := wait.Error.MarshalJSON()
+					if err != nil {
+						encoded = []byte(fmt.Sprintf("unable to unmarshal error: %v", err.Error()))
+					}
+					return fmt.Errorf("operation %q, %q in %q, %q error: %q", op.Name, op.TargetLink, g.Project, g.Zone, string(encoded))
+				}
 				return nil
 			}
 		}
