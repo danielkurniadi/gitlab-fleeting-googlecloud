@@ -53,6 +53,13 @@ func (g *InstanceGroup) ssh(ctx context.Context, info *provider.ConnectInfo, ins
 		return fmt.Errorf("generating ssh public key: %w", err)
 	}
 
+	if info.Username == "" {
+		// We use "fleeting" as the default username because:
+		// - "root" as a default username is a poor choice as it's often not allowed by default.
+		// - GCP tooling usually uses the service account/user email, which is difficult to get with the client APIs.
+		info.Username = "fleeting"
+	}
+
 	addMetadataKeyValueList(instance.Metadata, "ssh-keys", info.Username+":"+string(ssh.MarshalAuthorizedKey(sshPubKey)))
 
 	g.log.Info("updating instance metadata", "id", instance.Name)
