@@ -1,0 +1,97 @@
+# Fleeting plugin for Google Cloud Platform (GCP)
+
+This is a [fleeting](https://gitlab.com/gitlab-org/fleeting/fleeting) plugin for the Google Compute Platform.
+
+The GCP plugin can be pointed to a [zonal managed instance group](https://cloud.google.com/compute/docs/instance-groups/create-zonal-mig), allowing
+tasks executed with `fleeting` to be assigned to autoscaled instances.
+
+[![Pipeline Status](https://gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute/badges/main/pipeline.svg)](https://gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute/commits/main)
+[![Go Report Card](https://goreportcard.com/badge/gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute)](https://goreportcard.com/report/gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute)
+
+## Build the plugin
+
+To generate the binary:
+
+1. Ensure `$GOPATH/bin` is on your PATH.
+1. Run:
+
+```shell
+cd cmd/fleeting-plugin-googlecompute/
+go install 
+
+If you manage go versions with asdf, run this command after you generate the binary:
+
+```shell
+asdf reshim
+```
+
+## Plugin configuration
+
+The following parameters are supported:
+
+| Parameter             | Type   | Description |
+|-----------------------|--------|-------------|
+| `name`                | string | Name of the instance group. |
+| `project`             | string | Project that contains the instance group. |
+| `zone`                | string | Zone that contains the instance group. |
+| `credentials_file`    | string | Optional. Path to Google Cloud credentials. By default, the [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials#GAC) are used. |
+| `endpoint`            | string | Optional. Overrides default API endpoint. |
+
+### Default connector config
+
+| Parameter                | Default  |
+|--------------------------|----------|
+| `os`                     | `linux`  |
+| `username`               | `Administrator` when the `winrm` protocol is used. `fleeting` when the `ssh` protocol is used. |
+| `protocol`               | `ssh` or `winrm` if Windows OS is detected. |
+| `use_static_credentials` | `false`  |
+
+For Windows instances, if `use_static_credentials` is false, the password field is populated with a password that GCP provisions.
+
+For other instances, if `use_static_credentials` is false and the protocol is `ssh`, a new key pair is generated and added to the instance's metadata.
+
+## Required Permissions
+
+A service account with the following roles and permissions is required:
+
+Roles:
+
+- `iam.serviceAccountUser`
+
+Permissions:
+
+- `compute.instanceGroupManagers.get`
+- `compute.instanceGroupManagers.update`
+- `compute.instances.get`
+- `compute.instances.setMetadata`
+
+## WinRM
+
+The fleeting connector can use Basic authentication through WinRM-HTTP (TCP/5985) to connect to the GCE instance.
+
+The following startup script (`windows-startup-script-ps1`) enables a WinRM connection:
+
+```powershell
+winrm quickconfig -q -force
+winrm set winrm/config/service/Auth '@{Basic="true"}'
+winrm set winrm/config '@{MaxTimeoutms="7200000"}'
+winrm set winrm/config '@{MaxEnvelopeSizekb="8192"}'
+winrm set winrm/config/winrs '@{MaxMemoryPerShellMB="0"}'
+winrm set winrm/config/winrs '@{MaxProcessesPerShell="0"}'
+winrm set winrm/config/service '@{AllowUnencrypted="true"}'
+winrm set winrm/config/service '@{MaxConcurrentOperationsPerUser="12000"}'
+New-NetFirewallRule -DisplayName "Allow inbound WinRM" -Direction Inbound -LocalPort 5985-5986 -Protocol TCP -Action Allow
+
+# Optionally configure UAC to allow privilege elevation in remote shells
+$key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+$setting = 'LocalAccountTokenFilterPolicy'
+Set-ItemProperty -Path $key -Name $setting -Value 1 -Force
+```
+
+This adjusts the firewall, and allows Basic authentication through an unencrypted connection (WinRM-HTTP).
+
+## Examples
+
+### GitLab Runner
+
+For examples on using this plugin, see the [Instance executor](https://docs.gitlab.com/runner/executors/instance.html#examples) and [Docker Autoscaler executor](https://docs.gitlab.com/runner/executors/docker_autoscaler.html#examples) documentation.
