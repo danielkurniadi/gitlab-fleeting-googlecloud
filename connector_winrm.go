@@ -38,7 +38,7 @@ func (g *InstanceGroup) winrm(ctx context.Context, info *provider.ConnectInfo, i
 	g.log.Info("updating instance metadata", "id", instance.Name)
 
 	// update metadata
-	op, err := g.service.Instances.SetMetadata(g.Project, g.Zone, instance.Name, instance.Metadata).Context(ctx).Do()
+	op, err := g.client.SetInstanceMetadata(ctx, g.Project, g.Zone, instance.Name, instance.Metadata)
 	if err != nil {
 		return err
 	}
@@ -65,7 +65,7 @@ func (g *InstanceGroup) winrm(ctx context.Context, info *provider.ConnectInfo, i
 }
 
 func (g *InstanceGroup) getWindowsPasswordFromSerial(ctx context.Context, id string, priv *rsa.PrivateKey) (string, error) {
-	output, err := g.service.Instances.GetSerialPortOutput(g.Project, g.Zone, id).Port(4).Do()
+	output, err := g.client.GetSerialPortOutput(ctx, g.Project, g.Zone, id, 4)
 	if err != nil {
 		return "", fmt.Errorf("serial port output: %w", err)
 	}
