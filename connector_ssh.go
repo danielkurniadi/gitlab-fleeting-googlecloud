@@ -65,7 +65,7 @@ func (g *InstanceGroup) ssh(ctx context.Context, info *provider.ConnectInfo, ins
 	g.log.Info("updating instance metadata", "id", instance.Name)
 
 	// update metadata
-	op, err := g.service.Instances.SetMetadata(g.Project, g.Zone, instance.Name, instance.Metadata).Context(ctx).Do()
+	op, err := g.client.SetInstanceMetadata(ctx, g.Project, g.Zone, instance.Name, instance.Metadata)
 	if err != nil {
 		return err
 	}

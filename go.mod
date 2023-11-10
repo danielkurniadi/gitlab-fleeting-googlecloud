@@ -7,6 +7,7 @@ require (
 	github.com/stretchr/testify v1.8.1
 	gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20231017190230-c90ac7827438
 	golang.org/x/crypto v0.13.0
+	golang.org/x/exp v0.0.0-20231108232855-2478ac86f678
 	google.golang.org/api v0.120.0
 )
 
@@ -43,7 +44,7 @@ require (
 	go.opencensus.io v0.24.0 // indirect
 	golang.org/x/net v0.10.0 // indirect
 	golang.org/x/oauth2 v0.7.0 // indirect
-	golang.org/x/sys v0.12.0 // indirect
+	golang.org/x/sys v0.14.0 // indirect
 	golang.org/x/text v0.13.0 // indirect
 	google.golang.org/appengine v1.6.7 // indirect
 	google.golang.org/genproto v0.0.0-20230410155749-daa745c078e1 // indirect

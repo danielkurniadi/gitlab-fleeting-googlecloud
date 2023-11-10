@@ -12,10 +12,13 @@ import (
 	"google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
+	"gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute/internal/gcpclient"
 	"gitlab.com/gitlab-org/fleeting/fleeting/provider"
 )
 
 var _ provider.InstanceGroup = (*InstanceGroup)(nil)
+
+var newClient = gcpclient.New
 
 type InstanceGroup struct {
 	CredentialsFile string `json:"credentials_file"`
@@ -25,7 +28,7 @@ type InstanceGroup struct {
 	Endpoint        string `json:"endpoint"`
 
 	log      hclog.Logger
-	service  *compute.Service
+	client   gcpclient.Client
 	settings provider.Settings
 
 	testingNoAuthentication bool
@@ -47,11 +50,9 @@ func (g *InstanceGroup) Init(ctx context.Context, log hclog.Logger, settings pro
 	}
 
 	var err error
-	// background context is used when creating service as the client returned
-	// outlives Init().
-	g.service, err = compute.NewService(context.Background(), options...)
+	g.client, err = newClient(options)
 	if err != nil {
-		return provider.ProviderInfo{}, fmt.Errorf("creating service for project %q, zone %q: %w", g.Project, g.Zone, err)
+		return provider.ProviderInfo{}, fmt.Errorf("creating client for project %q, zone %q: %w", g.Project, g.Zone, err)
 	}
 
 	return provider.ProviderInfo{
@@ -61,7 +62,7 @@ func (g *InstanceGroup) Init(ctx context.Context, log hclog.Logger, settings pro
 }
 
 func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state provider.State)) error {
-	list, err := g.service.InstanceGroupManagers.ListManagedInstances(g.Project, g.Zone, g.Name).Context(ctx).Do()
+	list, err := g.client.ListManagedInstances(ctx, g.Project, g.Zone, g.Name)
 	if err != nil {
 		return err
 	}
@@ -108,7 +109,7 @@ func (g *InstanceGroup) Increase(ctx context.Context, delta int) (int, error) {
 	}
 
 	req := &compute.InstanceGroupManagersCreateInstancesRequest{Instances: instances}
-	op, err := g.service.InstanceGroupManagers.CreateInstances(g.Project, g.Zone, g.Name, req).Context(ctx).Do()
+	op, err := g.client.CreateInstances(ctx, g.Project, g.Zone, g.Name, req)
 	if err != nil {
 		return 0, err
 	}
@@ -123,7 +124,7 @@ func (g *InstanceGroup) Increase(ctx context.Context, delta int) (int, error) {
 func (g *InstanceGroup) Decrease(ctx context.Context, instances []string) ([]string, error) {
 	req := &compute.InstanceGroupManagersDeleteInstancesRequest{Instances: instances}
 
-	op, err := g.service.InstanceGroupManagers.DeleteInstances(g.Project, g.Zone, g.Name, req).Context(ctx).Do()
+	op, err := g.client.DeleteInstances(ctx, g.Project, g.Zone, g.Name, req)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +140,7 @@ func (g *InstanceGroup) wait(ctx context.Context, op *compute.Operation) error {
 	now := time.Now()
 
 	for {
-		wait, err := g.service.ZoneOperations.Wait(g.Project, g.Zone, op.Name).Context(ctx).Do()
+		wait, err := g.client.OpWait(ctx, g.Project, g.Zone, op.Name)
 		if err != nil {
 			g.log.Error("waiting for operation", "err", err, "op", op.Name, "target", op.TargetLink, "waited", time.Since(now))
 		} else {
@@ -167,7 +168,7 @@ func (g *InstanceGroup) ConnectInfo(ctx context.Context, id string) (provider.Co
 	id = path.Base(id)
 	g.log.Info("fetching instance details", "id", id)
 
-	instance, err := g.service.Instances.Get(g.Project, g.Zone, id).Context(ctx).Do()
+	instance, err := g.client.GetInstance(ctx, g.Project, g.Zone, id)
 	if err != nil {
 		return provider.ConnectInfo{}, err
 	}
