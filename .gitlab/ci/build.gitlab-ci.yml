@@ -8,7 +8,7 @@ binaries:
     - make all
   artifacts:
     paths:
-      - ${OUT_PATH}/${CI_PROJECT_NAME}-*
+      - ${OUT_PATH}/fleeting-plugin-${CI_PROJECT_NAME}-*
   parallel:
     matrix:
     - OS_ARCHS:

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := build
 
-export NAME ?= $(shell basename $(shell pwd))
+export NAME ?= fleeting-plugin-$(shell basename $(shell pwd))
 export VERSION := v$(shell cat VERSION)
 export OUT_PATH ?= out
 export CGO_ENABLED ?= 0
@@ -69,6 +69,9 @@ generate-checksums-file:
 .PHONY: release
 release:
 	ci/release.sh
+
+release-oci-artifacts:
+	ci/release-oci-artifacts.sh
 
 .PHONY: do-release
 do-release:
