@@ -5,8 +5,8 @@ This is a [fleeting](https://gitlab.com/gitlab-org/fleeting/fleeting) plugin for
 The GCP plugin can be pointed to a [zonal managed instance group](https://cloud.google.com/compute/docs/instance-groups/create-zonal-mig), allowing
 tasks executed with `fleeting` to be assigned to autoscaled instances.
 
-[![Pipeline Status](https://gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute/badges/main/pipeline.svg)](https://gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute/commits/main)
-[![Go Report Card](https://goreportcard.com/badge/gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute)](https://goreportcard.com/report/gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute)
+[![Pipeline Status](https://gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecloud/badges/main/pipeline.svg)](https://gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecloud/commits/main)
+[![Go Report Card](https://goreportcard.com/badge/gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecloud)](https://goreportcard.com/report/gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecloud)
 
 ## Build the plugin
 
@@ -16,7 +16,7 @@ To generate the binary:
 1. Run:
 
 ```shell
-cd cmd/fleeting-plugin-googlecompute/
+cd cmd/fleeting-plugin-googlecloud/
 go install 
 
 If you manage go versions with asdf, run this command after you generate the binary:

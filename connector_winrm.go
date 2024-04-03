@@ -1,4 +1,4 @@
-package googlecompute
+package googlecloud
 
 import (
 	"context"

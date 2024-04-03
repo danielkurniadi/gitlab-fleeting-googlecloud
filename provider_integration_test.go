@@ -1,4 +1,4 @@
-package googlecompute
+package googlecloud
 
 import (
 	"context"
@@ -70,7 +70,7 @@ func TestProvisioning(t *testing.T) {
 	}()
 
 	integration.TestProvisioning(t,
-		integration.BuildPluginBinary(t, "cmd/fleeting-plugin-googlecompute", "fleeting-plugin-googlecompute"),
+		integration.BuildPluginBinary(t, "cmd/fleeting-plugin-googlecloud", "fleeting-plugin-googlecloud"),
 		integration.Config{
 			PluginConfig: InstanceGroup{
 				Name:    name,

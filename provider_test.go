@@ -1,4 +1,4 @@
-package googlecompute
+package googlecloud
 
 import (
 	"context"
@@ -15,8 +15,8 @@ import (
 	"google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
-	"gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute/internal/gcpclient"
-	"gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecompute/internal/gcpclient/fake"
+	"gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecloud/internal/gcpclient"
+	"gitlab.com/gitlab-org/fleeting/fleeting-plugin-googlecloud/internal/gcpclient/fake"
 )
 
 type fakeServer struct {
