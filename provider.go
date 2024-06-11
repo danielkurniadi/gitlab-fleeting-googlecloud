@@ -5,7 +5,10 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"path"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/go-hclog"
@@ -32,11 +35,14 @@ type InstanceGroup struct {
 	settings provider.Settings
 
 	testingNoAuthentication bool
+
+	instanceIDCache map[string]uint64
 }
 
 func (g *InstanceGroup) Init(ctx context.Context, log hclog.Logger, settings provider.Settings) (provider.ProviderInfo, error) {
 	g.log = log.With("project", g.Project, "zone", g.Zone, "name", g.Name)
 	g.settings = settings
+	g.instanceIDCache = make(map[string]uint64)
 
 	var options []option.ClientOption
 	if g.CredentialsFile != "" {
@@ -69,7 +75,15 @@ func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state
 
 	// instance lifecycle: https://cloud.google.com/compute/docs/instances/instance-life-cycle
 	// statuses: https://cloud.google.com/compute/docs/reference/rest/v1/instances#Instance.FIELDS.status
+	var cleanup []string
 	for _, instance := range list.ManagedInstances {
+		// cleanup any stopped instances, this is needed for when repair is disabled (recommended),
+		// otherwise the instances will never be removed.
+		if isStopped(instance) {
+			cleanup = append(cleanup, instance.Instance)
+			continue
+		}
+
 		var state provider.State
 		switch instance.InstanceStatus {
 		case "PROVISIONING", "REPAIRING", "STAGING":
@@ -80,7 +94,7 @@ func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state
 			state = provider.StateRunning
 		default:
 			switch instance.CurrentAction {
-			case "CREATING":
+			case "CREATING", "RECREATING":
 				state = provider.StateCreating
 			case "DELETING":
 				state = provider.StateDeleting
@@ -90,7 +104,31 @@ func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state
 			}
 		}
 
+		// if the underlying ID of the instance has been modified, and the
+		// instance is now running, we need to ensure that taskscaler knows
+		// about this (periodic updates might have missed status changes)
+		//
+		// the easiest way to do this is explicitly update with the "deleting"
+		// state first.
+		if g.instanceIDCache[instance.Instance] != instance.Id && state == provider.StateRunning {
+			update(instance.Instance, provider.StateDeleting)
+		}
+
+		g.instanceIDCache[instance.Instance] = instance.Id
+
 		update(instance.Instance, state)
+	}
+
+	// remove from the instance id cache for instances that no longer exist
+	maps.DeleteFunc(g.instanceIDCache, func(key string, value uint64) bool {
+		return !slices.ContainsFunc(list.ManagedInstances, func(instance *compute.ManagedInstance) bool {
+			return instance.Instance == key
+		})
+	})
+
+	if len(cleanup) > 0 {
+		err := g.delete(ctx, cleanup)
+		g.log.Warn("removing instances with a stopped state", "instances", strings.Join(cleanup, ","), "err", err)
 	}
 
 	return nil
@@ -122,18 +160,29 @@ func (g *InstanceGroup) Increase(ctx context.Context, delta int) (int, error) {
 }
 
 func (g *InstanceGroup) Decrease(ctx context.Context, instances []string) ([]string, error) {
-	req := &compute.InstanceGroupManagersDeleteInstancesRequest{Instances: instances}
-
-	op, err := g.client.DeleteInstances(ctx, g.Project, g.Zone, g.Name, req)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := g.wait(ctx, op); err != nil {
+	if err := g.delete(ctx, instances); err != nil {
 		return nil, err
 	}
 
 	return instances, nil
+}
+
+func (g *InstanceGroup) delete(ctx context.Context, instances []string) error {
+	req := &compute.InstanceGroupManagersDeleteInstancesRequest{
+		Instances:                      instances,
+		SkipInstancesOnValidationError: true,
+	}
+
+	op, err := g.client.DeleteInstances(ctx, g.Project, g.Zone, g.Name, req)
+	if err != nil {
+		return err
+	}
+
+	if err := g.wait(ctx, op); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (g *InstanceGroup) wait(ctx context.Context, op *compute.Operation) error {
@@ -249,4 +298,25 @@ func addMetadataKeyValueList(metadata *compute.Metadata, key string, value strin
 
 func (g *InstanceGroup) Shutdown(ctx context.Context) error {
 	return nil
+}
+
+// isStopped determines whether an instance has stopped
+//
+// It has to have no current action, be backed by no instance ID or have
+// a final or unknown state.
+func isStopped(instance *compute.ManagedInstance) bool {
+	if instance.CurrentAction != "NONE" {
+		return false
+	}
+
+	if instance.Id == 0 {
+		return true
+	}
+
+	switch instance.InstanceStatus {
+	case "STOPPED", "TERMINATED", "SUSPENDED", "" /* unknown */ :
+		return true
+	}
+
+	return false
 }

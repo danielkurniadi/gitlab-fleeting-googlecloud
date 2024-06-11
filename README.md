@@ -50,6 +50,19 @@ For Windows instances, if `use_static_credentials` is false, the password field 
 
 For other instances, if `use_static_credentials` is false and the protocol is `ssh`, a new key pair is generated and added to the instance's metadata.
 
+## Instance Group Setup
+
+- Use a "managed instance group (stateless)"
+- For "Autoscaling mode", the Autoscaling Configuration must be deleted
+- Minimum number of instances must be 0
+- Default action on failure is recommended to be "No action"
+- Updates during VM instance repair should use "Update the instance configuration" to apply updates only on VM creation
+
+NOTE: When the default action on failure is "No action", stopped instances (for example, terminated spot instances) will be removed
+rather than restarted. When set to "Repair instance", the instance will be automatically restarted by the instance group.
+This may not always be ideal, for example, if you're using Runner/taskscaler and have a `max_use_count` of 1, then the instance
+will be re-created only to be instantly removed.
+
 ## Required Permissions
 
 A service account with the following roles and permissions is required:
