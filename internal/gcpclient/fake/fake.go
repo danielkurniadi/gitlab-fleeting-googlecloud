@@ -9,10 +9,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"slices"
 	"sync"
 	"sync/atomic"
 
-	"golang.org/x/exp/slices"
 	"google.golang.org/api/compute/v1"
 )
 
