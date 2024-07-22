@@ -37,7 +37,12 @@ The following parameters are supported:
 | `credentials_file`    | string | Optional. Path to Google Cloud credentials. By default, the [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials#GAC) are used. |
 | `endpoint`            | string | Optional. Overrides default API endpoint. |
 
-### Default connector config
+### Default connector configuration
+
+The default connector:
+
+- Provides sensible defaults for connecting to GCP instances
+- Allows flexibility for different operating systems and authentication methods (SSH for Linux and WinRM for Windows)
 
 | Parameter                | Default  |
 |--------------------------|----------|
