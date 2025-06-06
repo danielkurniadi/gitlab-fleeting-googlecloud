@@ -49,7 +49,11 @@ func TestProvisioning(t *testing.T) {
 		t.Skip("no integration test instance template url defined")
 	}
 
-	service, err := compute.NewService(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+
+	service, err := compute.NewService(ctx)
+
 	require.NoError(t, err)
 
 	name := uniqueASGName()
