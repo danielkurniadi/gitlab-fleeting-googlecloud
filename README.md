@@ -48,7 +48,8 @@ The default connector:
 |--------------------------|----------|
 | `os`                     | `linux`  |
 | `username`               | `Administrator` when the `winrm` protocol is used. `fleeting` when the `ssh` protocol is used. |
-| `protocol`               | `ssh` or `winrm` if Windows OS is detected. |
+| `protocol`               | `ssh`, `winrm`, or `winrm+https`. `winrm` is used by default if Windows is detected. |
+| `protocol_port`          | The port used to establish connection based on the specified protocol. Defaults to `ssh:22`, `winrm:5985`, `winrm+https:5986`.
 | `use_static_credentials` | `false`  |
 
 For Windows instances, if `use_static_credentials` is false, the password field is populated with a password that GCP provisions.
