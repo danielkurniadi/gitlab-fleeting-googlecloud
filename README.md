@@ -33,7 +33,8 @@ The following parameters are supported:
 |-----------------------|--------|-------------|
 | `name`                | string | Name of the instance group. |
 | `project`             | string | Project that contains the instance group. |
-| `zone`                | string | Zone that contains the instance group. |
+| `region`              | string | Region that contains the instance group. Define this for _regional_ instance groups. |
+| `zone`                | string | Zone that contains the instance group. Define this for _zonal_ instance groups. |
 | `credentials_file`    | string | Optional. Path to Google Cloud credentials. By default, the [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials#GAC) are used. |
 | `endpoint`            | string | Optional. Overrides default API endpoint. |
 

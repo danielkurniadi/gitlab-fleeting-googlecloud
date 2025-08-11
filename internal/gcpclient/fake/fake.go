@@ -60,6 +60,7 @@ func (c *Client) ListManagedInstances(ctx context.Context, project, zone, instan
 		instances = append(instances, &compute.ManagedInstance{
 			Instance:       "compute/v1/projects/test-project/zones/us-west-2/instances/" + name,
 			InstanceStatus: instance.Status,
+			Name:           name,
 		})
 	}
 
@@ -162,6 +163,7 @@ func (c *Client) GetInstance(ctx context.Context, project, zone, instance string
 			{NetworkIP: "127.0.0.1"},
 		},
 		Metadata: &md,
+		Zone:     fmt.Sprintf("https://www.googleapis.com/compute/v1/projects/random-project-identifier-here/zones/%s/instances/%s", zone, instance),
 	}, nil
 }
 
@@ -224,4 +226,94 @@ func (c *Client) GetSerialPortOutput(ctx context.Context, project, zone, instanc
 
 	return &compute.SerialPortOutput{Contents: string(encodedPassword)}, nil
 
+}
+
+func (c *Client) RegionCreateInstances(ctx context.Context, project, region, instanceGroupManager string, req *compute.RegionInstanceGroupManagersCreateInstancesRequest) (*compute.Operation, error) {
+	var op Op
+	op.ID = fmt.Sprintf("op-%d", c.count.Add(1))
+
+	op.UpdateInstances = make(map[string]Instance)
+	for _, instance := range req.Instances {
+		op.UpdateInstances[instance.Name] = Instance{Status: "PROVISIONING"}
+	}
+
+	c.Ops = append(c.Ops, op)
+
+	return &compute.Operation{Name: op.ID, Zone: "https://www.googleapis.com/compute/v1/projects/random-project-identifier-here/zones/us-east1-c/instances/instance-group-name-2ad035fb111c74be"}, nil
+}
+
+func (c *Client) RegionDeleteInstances(ctx context.Context, project, region, instanceGroupManager string, req *compute.RegionInstanceGroupManagersDeleteInstancesRequest) (*compute.Operation, error) {
+	var op Op
+	op.ID = fmt.Sprintf("op-%d", c.count.Add(1))
+
+	op.UpdateInstances = make(map[string]Instance)
+	for _, instance := range req.Instances {
+		op.UpdateInstances[instance] = Instance{Status: "DEPROVISIONING"}
+	}
+
+	c.Ops = append(c.Ops, op)
+
+	return &compute.Operation{Name: op.ID, Zone: "https://www.googleapis.com/compute/v1/projects/random-project-identifier-here/zones/us-east1-c/instances/instance-group-name-2ad035fb111c74be"}, nil
+}
+
+func (c *Client) RegionListManagedInstances(ctx context.Context, project, region, instanceGroupManager string) (*compute.RegionInstanceGroupManagersListInstancesResponse, error) {
+	instances := make([]*compute.ManagedInstance, 0, len(c.Instances))
+	for name, instance := range c.Instances {
+		instances = append(instances, &compute.ManagedInstance{
+			Instance:       "compute/v1/projects/test-project/zones/us-west-2/instances/" + name,
+			InstanceStatus: instance.Status,
+			Name:           name,
+		})
+	}
+
+	// transition statuses after the return, to emulate some delay
+	for name := range c.Instances {
+		switch c.Instances[name].Status {
+		case "PROVISIONING":
+			c.Instances[name].Status = "RUNNING"
+
+		case "DEPROVISIONING":
+			delete(c.Instances, name)
+		}
+	}
+
+	return &compute.RegionInstanceGroupManagersListInstancesResponse{
+		ManagedInstances: instances,
+	}, nil
+}
+
+func (c *Client) RegionOpWait(ctx context.Context, project, region, operation string) (*compute.Operation, error) {
+	idx := slices.IndexFunc(c.Ops, func(o Op) bool {
+		return o.ID == operation
+	})
+
+	if idx == -1 {
+		return nil, fmt.Errorf("operation not found")
+	}
+
+	op := c.Ops[idx]
+
+	// add or update instance
+	for name, update := range op.UpdateInstances {
+		instance := c.Instances[name]
+		if instance == nil {
+			instance = &Instance{}
+			c.Instances[name] = instance
+		}
+
+		if update.Status != "" {
+			instance.Status = update.Status
+		}
+
+		if instance.Metadata == nil {
+			instance.Metadata = make(map[string]string)
+		}
+		for key, value := range update.Metadata {
+			instance.Metadata[key] = value
+		}
+	}
+
+	slices.Delete(c.Ops, idx, idx)
+
+	return &compute.Operation{Name: operation, Status: "DONE"}, nil
 }

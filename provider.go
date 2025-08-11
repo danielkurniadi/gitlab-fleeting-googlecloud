@@ -26,6 +26,7 @@ var newClient = gcpclient.New
 type InstanceGroup struct {
 	CredentialsFile string `json:"credentials_file"`
 	Project         string `json:"project"`
+	Region          string `json:"region"`
 	Zone            string `json:"zone"`
 	Name            string `json:"name"`
 	Endpoint        string `json:"endpoint"`
@@ -37,10 +38,12 @@ type InstanceGroup struct {
 	testingNoAuthentication bool
 
 	instanceIDCache map[string]uint64
+
+	instanceClient gcpclient.AbstractClient
 }
 
 func (g *InstanceGroup) Init(ctx context.Context, log hclog.Logger, settings provider.Settings) (provider.ProviderInfo, error) {
-	g.log = log.With("project", g.Project, "zone", g.Zone, "name", g.Name)
+	g.log = log.With("project", g.Project, "region", g.Region, "zone", g.Zone, "name", g.Name)
 	g.settings = settings
 	g.instanceIDCache = make(map[string]uint64)
 
@@ -58,17 +61,28 @@ func (g *InstanceGroup) Init(ctx context.Context, log hclog.Logger, settings pro
 	var err error
 	g.client, err = newClient(options)
 	if err != nil {
-		return provider.ProviderInfo{}, fmt.Errorf("creating client for project %q, zone %q: %w", g.Project, g.Zone, err)
+		return provider.ProviderInfo{}, fmt.Errorf("creating client for project %q, region %q, zone %q: %w", g.Project, g.Region, g.Zone, err)
+	}
+
+	switch {
+	case g.Region != "" && g.Zone != "":
+		return provider.ProviderInfo{}, fmt.Errorf("cannot specify both region (%v) and zone (%v)", g.Region, g.Zone)
+	case g.Region != "":
+		g.instanceClient = gcpclient.NewRegionClient(g.client, g.Project, g.Region, g.Name)
+	case g.Zone != "":
+		g.instanceClient = gcpclient.NewZoneClient(g.client, g.Project, g.Zone, g.Name)
+	default:
+		return provider.ProviderInfo{}, fmt.Errorf("region or zone must be specified")
 	}
 
 	return provider.ProviderInfo{
-		ID:      path.Join("gce", g.Project, g.Zone, g.Name),
+		ID:      path.Join("gce", g.Project, g.Region, g.Zone, g.Name),
 		MaxSize: 1000,
 	}, ctx.Err()
 }
 
 func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state provider.State)) error {
-	list, err := g.client.ListManagedInstances(ctx, g.Project, g.Zone, g.Name)
+	managedInstances, err := g.instanceClient.ListInstances(ctx)
 	if err != nil {
 		return err
 	}
@@ -76,7 +90,8 @@ func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state
 	// instance lifecycle: https://cloud.google.com/compute/docs/instances/instance-life-cycle
 	// statuses: https://cloud.google.com/compute/docs/reference/rest/v1/instances#Instance.FIELDS.status
 	var cleanup []string
-	for _, instance := range list.ManagedInstances {
+
+	for _, instance := range managedInstances {
 		// cleanup any stopped instances, this is needed for when repair is disabled (recommended),
 		// otherwise the instances will never be removed.
 		if isStopped(instance) {
@@ -121,7 +136,7 @@ func (g *InstanceGroup) Update(ctx context.Context, update func(id string, state
 
 	// remove from the instance id cache for instances that no longer exist
 	maps.DeleteFunc(g.instanceIDCache, func(key string, value uint64) bool {
-		return !slices.ContainsFunc(list.ManagedInstances, func(instance *compute.ManagedInstance) bool {
+		return !slices.ContainsFunc(managedInstances, func(instance *compute.ManagedInstance) bool {
 			return instance.Instance == key
 		})
 	})
@@ -146,8 +161,7 @@ func (g *InstanceGroup) Increase(ctx context.Context, delta int) (int, error) {
 		instances = append(instances, &compute.PerInstanceConfig{Name: g.Name + "-" + hex.EncodeToString(b[:])})
 	}
 
-	req := &compute.InstanceGroupManagersCreateInstancesRequest{Instances: instances}
-	op, err := g.client.CreateInstances(ctx, g.Project, g.Zone, g.Name, req)
+	op, err := g.instanceClient.CreateInstances(ctx, instances)
 	if err != nil {
 		return 0, err
 	}
@@ -168,12 +182,7 @@ func (g *InstanceGroup) Decrease(ctx context.Context, instances []string) ([]str
 }
 
 func (g *InstanceGroup) delete(ctx context.Context, instances []string) error {
-	req := &compute.InstanceGroupManagersDeleteInstancesRequest{
-		Instances:                      instances,
-		SkipInstancesOnValidationError: true,
-	}
-
-	op, err := g.client.DeleteInstances(ctx, g.Project, g.Zone, g.Name, req)
+	op, err := g.instanceClient.DeleteInstances(ctx, instances)
 	if err != nil {
 		return err
 	}
@@ -189,7 +198,7 @@ func (g *InstanceGroup) wait(ctx context.Context, op *compute.Operation) error {
 	now := time.Now()
 
 	for {
-		wait, err := g.client.OpWait(ctx, g.Project, g.Zone, op.Name)
+		wait, err := g.instanceClient.OpWait(ctx, op)
 		if err != nil {
 			g.log.Error("waiting for operation", "err", err, "op", op.Name, "target", op.TargetLink, "waited", time.Since(now))
 		} else {
@@ -214,10 +223,9 @@ func (g *InstanceGroup) wait(ctx context.Context, op *compute.Operation) error {
 }
 
 func (g *InstanceGroup) ConnectInfo(ctx context.Context, id string) (provider.ConnectInfo, error) {
-	id = path.Base(id)
-	g.log.Info("fetching instance details", "id", id)
+	g.log.Info("fetching instance details", "id", path.Base(id))
 
-	instance, err := g.client.GetInstance(ctx, g.Project, g.Zone, id)
+	instance, err := g.instanceClient.GetInstance(ctx, id)
 	if err != nil {
 		return provider.ConnectInfo{}, err
 	}
@@ -248,6 +256,7 @@ func (g *InstanceGroup) ConnectInfo(ctx context.Context, id string) (provider.Co
 	case provider.ProtocolWinRM:
 		err = g.winrm(ctx, &info, instance)
 	}
+
 	if err != nil {
 		return provider.ConnectInfo{}, err
 	}

@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
+	"path"
 
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/api/compute/v1"
@@ -65,7 +66,7 @@ func (g *InstanceGroup) ssh(ctx context.Context, info *provider.ConnectInfo, ins
 	g.log.Info("updating instance metadata", "id", instance.Name)
 
 	// update metadata
-	op, err := g.client.SetInstanceMetadata(ctx, g.Project, g.Zone, instance.Name, instance.Metadata)
+	op, err := g.client.SetInstanceMetadata(ctx, g.Project, path.Base(instance.Zone), instance.Name, instance.Metadata)
 	if err != nil {
 		return err
 	}
