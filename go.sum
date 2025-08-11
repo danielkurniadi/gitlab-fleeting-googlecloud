@@ -107,6 +107,10 @@ github.com/tidwall/transform v0.0.0-20201103190739-32f242e2dbde/go.mod h1:MvrEmd
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20250515220645-60977cd575cd h1:gefFvObvG0ze800fEL5WEGb69UxqqhhsmZRupf6WOWs=
 gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20250515220645-60977cd575cd/go.mod h1:OsXzbzavwzLlPVwNEhPHtMnd4qCMABf2jDH3JGVQifA=
+gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20250806102241-6f374481da6c h1:Bl6CLdnBEweplUn3KzKEt1ywL8WYuvt8S9BECNK8aCc=
+gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20250806102241-6f374481da6c/go.mod h1:OsXzbzavwzLlPVwNEhPHtMnd4qCMABf2jDH3JGVQifA=
+gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20250811160107-fc2f361759f8 h1:OxYv39Xid8ne613pc6Va68qKjrbchrXn7UbkFM0xtOM=
+gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20250811160107-fc2f361759f8/go.mod h1:OsXzbzavwzLlPVwNEhPHtMnd4qCMABf2jDH3JGVQifA=
 go.opentelemetry.io/auto/sdk v1.1.0 h1:cH53jehLUN6UFLY71z+NDOiNJqDdPRaXzTel0sJySYA=
 go.opentelemetry.io/auto/sdk v1.1.0/go.mod h1:3wSPjt5PWp2RhlCcmmOial7AvC4DQqZb7a7wCow3W8A=
 go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.60.0 h1:sbiXRNDSWJOTobXh5HyQKjq6wUC5tNybqjIqDpAY4CU=
