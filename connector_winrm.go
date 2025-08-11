@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"path"
 	"strings"
 	"time"
 
@@ -38,7 +39,7 @@ func (g *InstanceGroup) winrm(ctx context.Context, info *provider.ConnectInfo, i
 	g.log.Info("updating instance metadata", "id", instance.Name)
 
 	// update metadata
-	op, err := g.client.SetInstanceMetadata(ctx, g.Project, g.Zone, instance.Name, instance.Metadata)
+	op, err := g.client.SetInstanceMetadata(ctx, g.Project, path.Base(instance.Zone), instance.Name, instance.Metadata)
 	if err != nil {
 		return err
 	}
@@ -47,7 +48,7 @@ func (g *InstanceGroup) winrm(ctx context.Context, info *provider.ConnectInfo, i
 	}
 
 	for i := 0; i < 60; i++ {
-		info.Password, err = g.getWindowsPasswordFromSerial(ctx, instance.Name, priv)
+		info.Password, err = g.getWindowsPasswordFromSerial(ctx, path.Base(instance.Zone), instance.Name, priv)
 		if err != nil {
 			if ctx.Err() != nil {
 				break
@@ -64,8 +65,8 @@ func (g *InstanceGroup) winrm(ctx context.Context, info *provider.ConnectInfo, i
 	return nil
 }
 
-func (g *InstanceGroup) getWindowsPasswordFromSerial(ctx context.Context, id string, priv *rsa.PrivateKey) (string, error) {
-	output, err := g.client.GetSerialPortOutput(ctx, g.Project, g.Zone, id, 4)
+func (g *InstanceGroup) getWindowsPasswordFromSerial(ctx context.Context, zone string, id string, priv *rsa.PrivateKey) (string, error) {
+	output, err := g.client.GetSerialPortOutput(ctx, g.Project, zone, id, 4)
 	if err != nil {
 		return "", fmt.Errorf("serial port output: %w", err)
 	}

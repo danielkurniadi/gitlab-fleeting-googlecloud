@@ -15,6 +15,11 @@ type Client interface {
 	GetInstance(ctx context.Context, project, zone, instance string) (*compute.Instance, error)
 	SetInstanceMetadata(ctx context.Context, project, zone, instance string, metadata *compute.Metadata) (*compute.Operation, error)
 	GetSerialPortOutput(ctx context.Context, project, zone, instance string, port int64) (*compute.SerialPortOutput, error)
+
+	RegionListManagedInstances(ctx context.Context, project, region, instanceGroupManager string) (*compute.RegionInstanceGroupManagersListInstancesResponse, error)
+	RegionCreateInstances(ctx context.Context, project, region, instanceGroupManager string, req *compute.RegionInstanceGroupManagersCreateInstancesRequest) (*compute.Operation, error)
+	RegionDeleteInstances(ctx context.Context, project, region, instanceGroupManager string, req *compute.RegionInstanceGroupManagersDeleteInstancesRequest) (*compute.Operation, error)
+	RegionOpWait(ctx context.Context, project, region, operation string) (*compute.Operation, error)
 }
 
 var _ Client = (*client)(nil)
@@ -60,4 +65,22 @@ func (c *client) SetInstanceMetadata(ctx context.Context, project, zone, instanc
 
 func (c *client) GetSerialPortOutput(ctx context.Context, project, zone, instance string, port int64) (*compute.SerialPortOutput, error) {
 	return c.service.Instances.GetSerialPortOutput(project, zone, instance).Port(port).Context(ctx).Do()
+}
+
+// https://pkg.go.dev/google.golang.org/api/compute/v1
+
+func (c *client) RegionListManagedInstances(ctx context.Context, project, region, instanceGroupManager string) (*compute.RegionInstanceGroupManagersListInstancesResponse, error) {
+	return c.service.RegionInstanceGroupManagers.ListManagedInstances(project, region, instanceGroupManager).Context(ctx).Do()
+}
+
+func (c *client) RegionCreateInstances(ctx context.Context, project, region, instanceGroupManager string, req *compute.RegionInstanceGroupManagersCreateInstancesRequest) (*compute.Operation, error) {
+	return c.service.RegionInstanceGroupManagers.CreateInstances(project, region, instanceGroupManager, req).Context(ctx).Do()
+}
+
+func (c *client) RegionDeleteInstances(ctx context.Context, project, region, instanceGroupManager string, req *compute.RegionInstanceGroupManagersDeleteInstancesRequest) (*compute.Operation, error) {
+	return c.service.RegionInstanceGroupManagers.DeleteInstances(project, region, instanceGroupManager, req).Context(ctx).Do()
+}
+
+func (c *client) RegionOpWait(ctx context.Context, project, region, operation string) (*compute.Operation, error) {
+	return c.service.RegionOperations.Wait(project, region, operation).Context(ctx).Do()
 }
