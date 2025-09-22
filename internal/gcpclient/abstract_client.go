@@ -38,12 +38,18 @@ func NewRegionClient(client Client, project, region, name string) AbstractClient
 
 func (c *zoneClient) ListInstances(ctx context.Context) ([]*compute.ManagedInstance, error) {
 	resp, err := c.client.ListManagedInstances(ctx, c.project, c.zone, c.name)
+	if err != nil {
+		return nil, err
+	}
 
 	return resp.ManagedInstances, err
 }
 
 func (c *regionClient) ListInstances(ctx context.Context) ([]*compute.ManagedInstance, error) {
 	resp, err := c.client.RegionListManagedInstances(ctx, c.project, c.region, c.name)
+	if err != nil {
+		return nil, err
+	}
 
 	return resp.ManagedInstances, err
 }
