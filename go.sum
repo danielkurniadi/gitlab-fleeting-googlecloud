@@ -117,12 +117,12 @@ github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD
 github.com/tidwall/transform v0.0.0-20201103190739-32f242e2dbde h1:AMNpJRc7P+GTwVbl8DkK2I9I8BBUzNiHuH/tlxrpan0=
 github.com/tidwall/transform v0.0.0-20201103190739-32f242e2dbde/go.mod h1:MvrEmduDUz4ST5pGZ7CABCnOU5f3ZiOAZzT6b1A6nX8=
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
-gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20260217110227-9c980c4be36f h1:563z9UUZaa4fXvSo74jVfy7+OJr/zn9P2Rf0Uz5s3JI=
-gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20260217110227-9c980c4be36f/go.mod h1:DroPUy/cU/dhE8+quugAQx6LCMHffQ8vePINBCKO0UA=
+gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20260218113840-70d467b3e120 h1:Qou05fjaOoQ2LHUgBa7W3UFtWf2tY1KayEhASGTVJFw=
+gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20260218113840-70d467b3e120/go.mod h1:/iBoJz8/HRNdy+iIJhvehqRcdbhkNAK3Sesbbn5XIgE=
 gitlab.com/gitlab-org/go/reopen v1.0.0 h1:6BujZ0lkkjGIejTUJdNO1w56mN1SI10qcVQyQlOPM+8=
 gitlab.com/gitlab-org/go/reopen v1.0.0/go.mod h1:D6OID8YJDzEVZNYW02R/Pkj0v8gYFSIhXFTArAsBQw8=
-gitlab.com/gitlab-org/labkit v1.37.1 h1:eVa2A0wuIbttOXWplC4GV9GMNrbZ+ZNAPAKxImr3G9s=
-gitlab.com/gitlab-org/labkit v1.37.1/go.mod h1:JqQLdgjV/KKAZJ6gvNodaLStmWeTT9mxgJPIEi66VHI=
+gitlab.com/gitlab-org/labkit v1.38.0 h1:rWkGbRx7rKnXCDCITCO1+bzEn0BhLfKQ8Enx9on3l+M=
+gitlab.com/gitlab-org/labkit v1.38.0/go.mod h1:JqQLdgjV/KKAZJ6gvNodaLStmWeTT9mxgJPIEi66VHI=
 go.opentelemetry.io/auto/sdk v1.2.1 h1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64=
 go.opentelemetry.io/auto/sdk v1.2.1/go.mod h1:KRTj+aOaElaLi+wW1kO/DZRXwkF4C5xPbEe3ZiIhN7Y=
 go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.61.0 h1:F7Jx+6hwnZ41NSFTO5q4LYDtJRXBf2PD0rNBkeB/lus=
