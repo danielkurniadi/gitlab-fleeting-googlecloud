@@ -5,7 +5,7 @@ go 1.25.0
 require (
 	github.com/hashicorp/go-hclog v1.6.3
 	github.com/stretchr/testify v1.11.1
-	gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20260218113840-70d467b3e120
+	gitlab.com/gitlab-org/fleeting/fleeting v0.0.0-20260219212929-1389ec067d0d
 	golang.org/x/crypto v0.48.0
 	google.golang.org/api v0.267.0
 )
